@@ -57,7 +57,7 @@ RoleMemo/
 │
 └── training/               # Training scripts
     ├── train_sft.sh              # SFT via LLaMA-Factory (Qwen3-4B, 1000 steps)
-    ├── train_rl.sh               # RL via VeRL/GRPO
+    ├── train_rl.sh               # RL via VeRL/DAPO
     ├── memory_manager.py         # Dual-stream memory bank (used during RL)
     └── reward/
         └── persona_judge.py      # LLM judge reward function for RL
@@ -177,7 +177,7 @@ This is an initial release focused on reproducibility of the core paper results.
 | Data pipeline scripts (all 3 stages + 4 QA checks) | ✅ Released |
 | Inference & evaluation pipeline (Steps 1–5) | ✅ Released |
 | SFT training script (LLaMA-Factory) | ✅ Released |
-| RL training script (VeRL/GRPO) | ✅ Released |
+| RL training script (VeRL/DAPO) | ✅ Released |
 | RL reward function (`persona_judge.py`) | ✅ Released |
 | Memory manager (`memory_manager.py`) | ✅ Released |
 | RoleMemo dataset | ✅ [Released curated public snapshot](data/README.md) |

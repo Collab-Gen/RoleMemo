@@ -4,11 +4,11 @@ Step 2: Role-Playing Response Generation (f_phi)
 Given a query and the retrieved memory context (R(M, q)), the role-playing
 agent generates a response in character. This corresponds to:
 
-    y_hat = f_phi(p, q, R(M, q))    [Equation (1), paper Section 3.1]
+    y_hat = f_phi(p, q, R(M, q))    [Equation (1), paper Section 4.2]
 
 The retrieval step (R) selects the top-K most relevant memory entries using
 Qwen3-Embedding-0.6B. When an insight is retrieved, its referenced facts
-are also included to provide grounding evidence (Section 3.1).
+are also included to provide grounding evidence (Section 4.2).
 
 Note: The paper uses a dedicated role-playing agent (Doubao) as f_phi.
 This script provides a general OpenAI-compatible interface so users can

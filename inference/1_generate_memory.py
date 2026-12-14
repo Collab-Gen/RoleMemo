@@ -66,16 +66,28 @@ class MemoryBank:
         self.insights = []  # list of {"id": int, "refs": [int], "text": str}
 
     def add_chunk(self, chunk_facts: list[dict], chunk_insights: list[dict]):
-        """Merge a chunk's cognitions into the global bank, re-indexing IDs."""
+        """Merge a chunk's cognitions into the global bank without double-offsetting prior global fact IDs."""
         fact_id_offset = len(self.facts)
-        for f in chunk_facts:
-            self.facts.append({"id": fact_id_offset + f["id"], "text": f["text"]})
+        local_to_global = {}
+        for idx, f in enumerate(chunk_facts, start=1):
+            raw_id = f.get("id", idx)
+            global_id = raw_id if raw_id > fact_id_offset else fact_id_offset + idx
+            local_to_global[raw_id] = global_id
+            self.facts.append({"id": global_id, "text": f["text"]})
 
+        valid_global_ids = {f["id"] for f in self.facts}
         insight_id_offset = len(self.insights)
-        for ins in chunk_insights:
-            remapped_refs = [fact_id_offset + r for r in ins.get("refs", [])]
+        for idx, ins in enumerate(chunk_insights, start=1):
+            remapped_refs = []
+            for r in ins.get("refs", []):
+                if 1 <= r <= fact_id_offset:
+                    remapped_refs.append(r)  # already a global prior-chunk fact ID
+                elif r in local_to_global:
+                    remapped_refs.append(local_to_global[r])
+                elif r in valid_global_ids:
+                    remapped_refs.append(r)
             self.insights.append({
-                "id": insight_id_offset + ins["id"],
+                "id": insight_id_offset + idx,
                 "refs": remapped_refs,
                 "text": ins["text"],
             })
@@ -112,7 +124,6 @@ def run_model(model, tokenizer, prompt: str) -> str:
             **inputs,
             max_new_tokens=1024,
             do_sample=False,
-            temperature=1.0,
         )
     generated = outputs[0][inputs["input_ids"].shape[1]:]
     return tokenizer.decode(generated, skip_special_tokens=True)
@@ -168,7 +179,7 @@ def main():
 
     print(f"Loading model from {args.model} ...")
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16)
+    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16, device_map="auto")
     model.eval()
 
     print("Building memory bank ...")

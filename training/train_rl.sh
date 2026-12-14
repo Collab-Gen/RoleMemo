@@ -2,15 +2,15 @@
 # RL Training Script for DualMem-RL
 #
 # Trains the 4B memory construction model (f_theta) on RoleMemo using
-# GRPO-based Reinforcement Learning via VeRL.
+# DAPO-style Reinforcement Learning via VeRL.
 #
-# Paper: Section 3.3 (Training Mechanisms on RoleMemo)
-#   - Base model: Qwen3-4B (initialized from DualMem-SFT checkpoint)
-#   - Algorithm: GRPO (adv_estimator=grpo)
+# Paper: Section 4.3 (Training Paradigms on RoleMemo) & Section 5
+#   - Base model: Qwen3-4B
+#   - Algorithm: DAPO clipped surrogate with group-normalized advantage (G=8)
 #   - Learning rate: 1e-6
 #   - Warmup steps: 20
-#   - Train batch size: 16 (rollout n=8 → effective batch 16*8=128 responses)
-#   - KL loss coefficient: 0.001
+#   - Effective batch size: 32 (rollout n=8 -> 256 rollouts per step)
+#   - Clip ratio: [0.10, 0.20], KL loss coefficient: 0.001
 #   - Chunk size: 4000 tokens per memory-processing step
 #
 # Requirements:
@@ -19,7 +19,7 @@
 #   - Training data in parquet format under data/persona_task/
 
 # ── User configuration ────────────────────────────────────────────
-MODEL_PATH="/path/to/DualMem-SFT-checkpoint"   # SFT checkpoint to start from
+MODEL_PATH="Qwen/Qwen3-4B"                     # Base model initialized identically to DualMem-SFT
 TRAIN_PATH="./data/persona_task/train.parquet"
 VAL_PATH="./data/persona_task/test.parquet"
 OUTPUT_DIR="./saves/DualMem-RL"
@@ -36,19 +36,20 @@ python3 -m verl.trainer.main_ppo \
     recurrent.enable=memory \
     recurrent.memory.config.chunk_size=4000 \
     algorithm.adv_estimator=grpo \
-    algorithm.grpo_use_adv=False \
+    algorithm.norm_adv_by_std_in_grpo=True \
     trainer.save_freq=10 \
     trainer.logger=['console','wandb'] \
     actor_rollout_ref.rollout.n=8 \
     actor_rollout_ref.rollout.val_kwargs.n=4 \
     actor_rollout_ref.actor.optim.lr_warmup_steps=20 \
+    actor_rollout_ref.actor.clip_ratio_low=0.10 \
     actor_rollout_ref.actor.clip_ratio_high=0.20 \
     actor_rollout_ref.actor.entropy_coeff=0.000 \
     data.train_files=$TRAIN_PATH \
     data.val_files=$VAL_PATH \
     data.shuffle=True \
     data.filter_overlong_prompts=True \
-    data.train_batch_size=16 \
+    data.train_batch_size=32 \
     actor_rollout_ref.actor.ppo_mini_batch_size=4 \
     data.truncation='center' \
     +data.context_key='context' \

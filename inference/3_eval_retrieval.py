@@ -9,7 +9,7 @@ Recall@10 is computed separately for:
   - Insight memory: ground-truth persona-conditioned insight (core_insight)
 
 A retrieved entry is counted as a hit if its cosine similarity to the
-ground-truth exceeds a threshold (Section 4.1 / Appendix of the paper).
+ground-truth reaches at least 0.70 (Section 5 / Supporting Information of the paper).
 Similarity is computed with Qwen3-Embedding-0.6B (the same embedding model
 used for retrieval in step 2).
 
@@ -28,9 +28,9 @@ from sentence_transformers import SentenceTransformer
 
 EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 
-# Similarity thresholds for hit detection
-FACT_THRESHOLD    = 0.6
-INSIGHT_THRESHOLD = 0.65
+# Similarity thresholds for hit detection (paper Section 5)
+FACT_THRESHOLD    = 0.70
+INSIGHT_THRESHOLD = 0.70
 
 
 def embed_texts(texts: list[str], embedder) -> np.ndarray:
